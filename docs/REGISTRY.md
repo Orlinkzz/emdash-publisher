@@ -1,8 +1,8 @@
 # Publishing to the EmDash plugin registry
 
 Registry: <https://plugins.emdashcms.com> · CLI: `@emdash-cms/plugin-cli`
-(already a devDependency of this package; run it via `bun run …` /
-`bunx emdash-plugin …`, or `npx @emdash-cms/plugin-cli …`).
+(already a devDependency of this package; run it via `pnpm exec emdash-plugin …`
+(the `bun run …` script wrappers in package.json call the same CLI)).
 
 The package profile and release records belong to the **Atmosphere
 (atproto) account** named by `publisher` in `emdash-plugin.jsonc`. Nothing
@@ -27,8 +27,10 @@ repository deliberately ships with a placeholder publisher.
    canonical public GitHub repository. The repository is public:
    https://github.com/Orlinkzz/emdash-publisher
 4. **Version.** `package.json` is the single source of truth (`0.1.0`).
-   Bump it for every release; bump **major** for breaking changes, and
-   always bump when `capabilities`, `allowedHosts`, or `storage` change.
+   Bump it for every release (published versions are immutable):
+   **major** when the trust contract broadens (new `capabilities` or
+   `allowedHosts` — installed sites must re-approve), **minor** for new
+   hooks/routes, **patch** for fixes.
 
 ## 1. Validate locally (offline)
 
@@ -41,14 +43,15 @@ bun run bundle       # builds + validates the tarball, prints size and SHA-256
 ```
 
 Bundle limits enforced by the registry: **≤ 256 KB decompressed total,
-≤ 128 KB per file, ≤ 20 files**. Current bundle: ~27.5 KB across 2 files
-(tarball ~9.5 KB) — comfortably inside.
+≤ 128 KB per file, ≤ 20 files**. Listing images are declared in `release.artifacts` (icon 256×256,
+banner, screenshot in `images/` so screenshots are not packed into the
+tarball; the conventional `icon.png` is packed and counts toward caps).
 
 ## 2. Log in and publish (manual release)
 
 ```sh
-bun run login -- <handle>     # emdash-plugin login <handle> — atproto OAuth
-bun run publish               # emdash-plugin publish
+pnpm exec emdash-plugin login <handle>
+pnpm exec emdash-plugin publish
 ```
 
 `publish` rebuilds and validates the bundle, uploads its files to the
@@ -58,11 +61,15 @@ release records. Success output shows the registry identifier
 and a status command:
 
 ```sh
-bunx emdash-plugin info <handle> emdash-publisher --version 0.1.0 --watch
+pnpm exec emdash-plugin info <handle> emdash-publisher --version 0.1.0 --watch
 ```
 
 Before approval, `info` reads the labeler's current checks; unapproved
 package metadata is not returned by the aggregator yet.
+
+Test on Cloudflare Workers before publishing if possible: both runners
+stop a call after 30 s, but only Cloudflare enforces the 50 ms CPU
+limit and 10 subrequests per invocation.
 
 ## 3. Registry checks and review
 
@@ -92,7 +99,7 @@ Once the package profile exists, set up delegated releases so future
 versions publish from CI with provenance attestation:
 
 ```sh
-bun run release:setup    # emdash-plugin release setup
+pnpm exec emdash-plugin release setup
 ```
 
 This prepares the signed package profile and writes
@@ -117,7 +124,7 @@ can be `escalation-only` (approval only when declared access increases) or
 `always`.
 
 For an additional package in the same repo later:
-`bunx emdash-plugin profile setup --dir <package-dir>`, then tag as above.
+`pnpm exec emdash-plugin profile setup --dir <package-dir>`, then tag as above.
 
 ## Updating listing metadata without a release
 
@@ -125,5 +132,5 @@ License, authors, security contacts, and name/description/keywords can be
 updated on the published record without cutting a new version:
 
 ```sh
-bunx emdash-plugin update-package --help
+pnpm exec emdash-plugin update-package --help
 ```
