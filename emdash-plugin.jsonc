@@ -6,13 +6,8 @@
 	"description": "Publish from your app to your EmDash site with scoped, revocable tokens — no broad personal access token.",
 	"keywords": ["publishing", "api", "automation", "cms", "content"],
 
-	// TODO(publisher): replace with the real Atmosphere (atproto) DID or handle
-	// of SenimanKode before publishing to the registry, e.g.
-	// "did:plc:xxxxxxxxxxxxxxxxxxxxxxxx" or "senimankode.com".
-	// Create the account, then run: emdash-plugin login <handle>
-	// See docs/REGISTRY.md for the exact steps. This placeholder is NOT a real
-	// identity and must not be published as-is.
-	"publisher": "did:plc:todo0000000000000000000",
+	// Publisher Atmosphere (atproto) identity: @orlinkzz.bsky.social
+	"publisher": "did:plc:jvz6n2kyw5zhmosy7l4z73zn",
 
 	"license": "MIT",
 	"author": {
