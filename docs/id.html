@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmDash Publisher — Plugin publikasi aman untuk EmDash</title>
+<meta name="description" content="EmDash Publisher menghubungkan aplikasi penerbit ke situs EmDash dengan token terbatas per koleksi yang bisa dicabut kapan saja.">
+<style>
+:root{--ink:#141312;--paper:#fafaf9;--brick:#b8321a;--coral:#ff8466;--muted:#69645e;--line:#e5e0d8;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65}
+header,main,footer{max-width:920px;margin:auto;padding:0 24px}
+header{padding-top:72px;padding-bottom:40px}
+.eyebrow{color:var(--brick);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(40px,7vw,72px);line-height:1.02;margin:12px 0 18px;letter-spacing:-.03em}
+.lead{font-size:20px;color:var(--muted);max-width:720px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:650;border:1px solid var(--ink)}
+.btn.primary{background:var(--brick);border-color:var(--brick);color:#fff}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 18px;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 8px}.card p{margin:0;color:var(--muted)}
+ol.steps{counter-reset:step;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 20px 20px 72px;position:relative}
+ol.steps li::before{counter-increment:step;content:counter(step);position:absolute;left:20px;top:18px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700}
+ol.steps h3{margin:0 0 6px}ol.steps p{margin:0;color:var(--muted)}
+code{background:#f2f1ee;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+pre{background:var(--ink);color:#fafaf9;border-radius:14px;padding:20px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.note{border-left:4px solid var(--coral);background:#fff;padding:16px 20px;border-radius:0 14px 14px 0}
+footer{padding-top:36px;padding-bottom:56px;color:var(--muted);border-top:1px solid var(--line)}
+a{color:var(--brick)}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Plugin EmDash · MIT · SenimanKode · <a href="./">English</a> · Bahasa Indonesia</div>
+  <h1>EmDash Publisher</h1>
+  <p class="lead">Publikasikan artikel dari aplikasi penerbit Anda ke situs EmDash dengan token terbatas per koleksi yang bisa dicabut kapan saja — bukan personal access token yang aksesnya luas.</p>
+  <div class="actions">
+    <a class="btn primary" href="#pasang">Cara pasang</a>
+    <a class="btn" href="https://github.com/Orlinkzz/emdash-publisher">Lihat di GitHub</a>
+  </div>
+</header>
+<main>
+<section>
+  <h2>Kenapa token terbatas?</h2>
+  <div class="grid">
+    <div class="card"><h3>Per koleksi</h3><p>Token hanya bisa menulis ke koleksi yang Anda pilih, misalnya hanya <code>posts</code>.</p></div>
+    <div class="card"><h3>Draft atau publish</h3><p>Anda tentukan token hanya boleh membuat draft, atau boleh publish langsung.</p></div>
+    <div class="card"><h3>Bisa dicabut</h3><p>Token ditampilkan sekali, yang disimpan hanya hash SHA-256. Cabut kapan saja, akses langsung berhenti.</p></div>
+    <div class="card"><h3>Pemetaan otomatis</h3><p>Judul, isi, ringkasan, gambar, dan slug terdeteksi dari skema koleksi Anda dan bisa diubah manual.</p></div>
+    <div class="card"><h3>Anti dobel</h3><p>Publish idempotent: kirim ulang tidak membuat artikel duplikat.</p></div>
+    <div class="card"><h3>Audit log</h3><p>Setiap publish tercatat di halaman admin, dibatasi 60 permintaan per menit per token.</p></div>
+  </div>
+</section>
+
+<section id="pasang">
+  <h2>Cara pasang, langkah demi langkah</h2>
+  <ol class="steps">
+    <li><h3>Siapkan situs EmDash</h3><p>Situs memakai HTTPS dan punya sandbox runner (<code>@emdash-cms/sandbox-workerd</code> atau Cloudflare Worker Loader), syarat plugin sandboxed dari registry.</p></li>
+    <li><h3>Pasang plugin</h3><p>Dari registry EmDash: buka admin EmDash → Plugins, cari <strong>EmDash Publisher</strong>, pasang, lalu setujui akses yang dideklarasikan. Atau pasang dari kode sumber mengikuti <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></li>
+    <li><h3>Buat token</h3><p>Buka halaman admin <strong>EmDash Publisher</strong> di situs Anda. Pilih koleksi yang boleh diisi, tentukan draft-only atau boleh publish, boleh media atau tidak, dan tanggal kedaluwarsa bila perlu. Klik buat token dan salin tokennya — hanya ditampilkan sekali.</p></li>
+    <li><h3>Salin endpoint</h3><p>Halaman admin menampilkan endpoint asli situs Anda. Salin apa adanya; jangan menebak alamatnya.</p></li>
+    <li><h3>Hubungkan aplikasi penerbit</h3><p>Di aplikasi penerbit Anda, isi URL situs, endpoint plugin, dan token. Token disimpan terenkripsi oleh aplikasi klien dan tidak pernah ditampilkan kembali.</p></li>
+    <li><h3>Uji satu artikel</h3><p>Buat postingan, pilih kanal EmDash dan koleksinya, simpan sebagai draft dulu. Periksa hasilnya di admin EmDash, baru publish.</p></li>
+  </ol>
+  <p class="note">Menghubungkan ulang situs yang sama memperbarui token tanpa memakai jatah tambahan. Akses dapat dicabut kapan saja dari halaman admin EmDash Publisher di situs Anda.</p>
+</section>
+
+<section>
+  <h2>Untuk pengembang</h2>
+<pre><code>git clone https://github.com/Orlinkzz/emdash-publisher.git
+cd emdash-publisher
+bun install
+bun run validate
+bun test
+bun run build</code></pre>
+  <p>Dokumentasi API, instalasi dari kode sumber, dan langkah submit ke registry EmDash ada di <a href="https://github.com/Orlinkzz/emdash-publisher#readme">README</a>, <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">INSTALL.md</a>, dan <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/REGISTRY.md">REGISTRY.md</a>.</p>
+</section>
+
+<section id="registry">
+  <h2>Submit ke registry plugin EmDash, langkah demi langkah</h2>
+  <ol class="steps">
+    <li><h3>Buat akun Atmosphere</h3><p>Buat akun atproto untuk publisher, idealnya handle <code>senimankode.com</code> terverifikasi DNS. Catat DID-nya (<code>did:plc:…</code>).</p></li>
+    <li><h3>Isi DID di manifest</h3><p>Di <code>emdash-plugin.jsonc</code>, ganti placeholder <code>publisher</code> dengan DID atau handle asli.</p></li>
+    <li><h3>Repo tetap public</h3><p>Listing registry menaut ke repo GitHub ini, dan rilis otomatis butuh repo public.</p></li>
+    <li><h3>Naikkan versi dan validasi</h3><p>Naikkan <code>version</code> di <code>package.json</code>, lalu jalankan <code>bun install</code>, <code>bun run validate</code>, <code>bun run typecheck</code>, <code>bun test</code>, <code>bun run bundle</code>. Bundle maksimal 256 KB.</p></li>
+    <li><h3>Login dan publish</h3><p><code>bun run login -- &lt;handle&gt;</code> lalu <code>bun run publish</code>.</p></li>
+    <li><h3>Pantau pemeriksaan</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.0 --watch</code>. Jawab manual review bila ada, terutama model token terbatasnya.</p></li>
+    <li><h3>Umumkan</h3><p>Setelah disetujui, posting di Discord EmDash bagian plugin showcase agar dinotice.</p></li>
+    <li><h3>Rilis berikutnya</h3><p>Jalankan <code>bun run release:setup</code> sekali, lalu rilis lewat tag <code>emdash-publisher@&lt;versi&gt;</code>.</p></li>
+  </ol>
+  <p>Panduan lengkap: <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/REGISTRY.md">docs/REGISTRY.md</a>.</p>
+</section>
+</main>
+<footer>EmDash Publisher · MIT © SenimanKode · Kontak keamanan: <a href="mailto:support@senimankode.com">support@senimankode.com</a></footer>
+</body>
+</html>

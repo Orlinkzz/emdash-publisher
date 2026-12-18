@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmDash Publisher — Safe publishing plugin for EmDash</title>
+<meta name="description" content="EmDash Publisher connects your publishing app to your EmDash site with scoped, revocable per-collection tokens.">
+<style>
+:root{--ink:#141312;--paper:#fafaf9;--brick:#b8321a;--coral:#ff8466;--muted:#69645e;--line:#e5e0d8;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65}
+header,main,footer{max-width:920px;margin:auto;padding:0 24px}
+header{padding-top:72px;padding-bottom:40px}
+.eyebrow{color:var(--brick);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(40px,7vw,72px);line-height:1.02;margin:12px 0 18px;letter-spacing:-.03em}
+.lead{font-size:20px;color:var(--muted);max-width:720px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:650;border:1px solid var(--ink)}
+.btn.primary{background:var(--brick);border-color:var(--brick);color:#fff}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 18px;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 8px}.card p{margin:0;color:var(--muted)}
+ol.steps{counter-reset:step;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 20px 20px 72px;position:relative}
+ol.steps li::before{counter-increment:step;content:counter(step);position:absolute;left:20px;top:18px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700}
+ol.steps h3{margin:0 0 6px}ol.steps p{margin:0;color:var(--muted)}
+code{background:#f2f1ee;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+pre{background:var(--ink);color:#fafaf9;border-radius:14px;padding:20px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.note{border-left:4px solid var(--coral);background:#fff;padding:16px 20px;border-radius:0 14px 14px 0}
+footer{padding-top:36px;padding-bottom:56px;color:var(--muted);border-top:1px solid var(--line)}
+a{color:var(--brick)}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">EmDash Plugin · MIT · SenimanKode · English · <a href="id.html">Bahasa Indonesia</a></div>
+  <h1>EmDash Publisher</h1>
+  <p class="lead">Publish articles from your publishing app to your EmDash site with scoped, revocable per-collection tokens — not a broad personal access token.</p>
+  <div class="actions">
+    <a class="btn primary" href="#install">Install</a>
+    <a class="btn" href="https://github.com/Orlinkzz/emdash-publisher">View on GitHub</a>
+  </div>
+</header>
+<main>
+<section>
+  <h2>Why scoped tokens?</h2>
+  <div class="grid">
+    <div class="card"><h3>Per collection</h3><p>A token can only write to collections you choose, for example only <code>posts</code>.</p></div>
+    <div class="card"><h3>Draft or publish</h3><p>You decide whether a token may only create drafts or publish directly.</p></div>
+    <div class="card"><h3>Revocable</h3><p>Tokens are shown once; only the SHA-256 hash is stored. Revoke any time and access stops immediately.</p></div>
+    <div class="card"><h3>Automatic mapping</h3><p>Title, body, excerpt, image, and slug are detected from your collection schema and can be overridden manually.</p></div>
+    <div class="card"><h3>No duplicates</h3><p>Idempotent publishing: retries never create duplicate articles.</p></div>
+    <div class="card"><h3>Audit log</h3><p>Every publish is recorded in the admin page, rate-limited to 60 requests per minute per token.</p></div>
+  </div>
+</section>
+
+<section id="install">
+  <h2>Install, step by step</h2>
+  <ol class="steps">
+    <li><h3>Prepare your EmDash site</h3><p>Your site uses HTTPS and has a sandbox runner (<code>@emdash-cms/sandbox-workerd</code> or Cloudflare Worker Loader), required for sandboxed registry plugins.</p></li>
+    <li><h3>Install the plugin</h3><p>From the EmDash registry: open EmDash admin → Plugins, search for <strong>EmDash Publisher</strong>, install it, and approve the declared access. Or install from source following <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></li>
+    <li><h3>Create a token</h3><p>Open the <strong>Publisher</strong> admin page on your site. Choose the collections it may write to, draft-only or publish, media allowed or not, and an expiry date if needed. Create the token and copy it — it is shown only once.</p></li>
+    <li><h3>Copy the endpoint</h3><p>The admin page shows your site's real endpoint. Copy it exactly; never guess it.</p></li>
+    <li><h3>Connect your publishing app</h3><p>In your publishing app, enter the site URL, plugin endpoint, and token. The client app stores the token encrypted and never shows it again.</p></li>
+    <li><h3>Test one article</h3><p>Create a post, choose the EmDash channel and collection, and save it as a draft first. Check the result in EmDash admin, then publish.</p></li>
+  </ol>
+  <p class="note">Reconnecting the same site updates the token without using an extra slot. Access can be revoked any time from the Publisher admin page on your site.</p>
+</section>
+
+<section>
+  <h2>For developers</h2>
+<pre><code>git clone https://github.com/Orlinkzz/emdash-publisher.git
+cd emdash-publisher
+bun install
+bun run validate
+bun test
+bun run build</code></pre>
+  <p>API documentation, source installation, and EmDash registry submission steps are in <a href="https://github.com/Orlinkzz/emdash-publisher#readme">README</a>, <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">INSTALL.md</a>, dan <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/REGISTRY.md">REGISTRY.md</a>.</p>
+</section>
+
+<section id="registry">
+  <h2>Submit to the EmDash plugin registry, step by step</h2>
+  <ol class="steps">
+    <li><h3>Create an Atmosphere account</h3><p>Create an atproto account for the publisher, ideally with a DNS-verified <code>senimankode.com</code> handle. Note its DID (<code>did:plc:…</code>).</p></li>
+    <li><h3>Fill in the DID</h3><p>In <code>emdash-plugin.jsonc</code>, replace the <code>publisher</code> placeholder with the real DID or handle.</p></li>
+    <li><h3>Keep the repository public</h3><p>Registry listings link to this GitHub repository, and delegated releases require a public repository.</p></li>
+    <li><h3>Bump the version and validate</h3><p>Bump <code>version</code> in <code>package.json</code>, then run <code>bun install</code>, <code>bun run validate</code>, <code>bun run typecheck</code>, <code>bun test</code>, <code>bun run bundle</code>. The bundle must be at most 256 KB.</p></li>
+    <li><h3>Log in and publish</h3><p><code>bun run login -- &lt;handle&gt;</code> lalu <code>bun run publish</code>.</p></li>
+    <li><h3>Watch the checks</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.0 --watch</code>. Answer any manual-review questions, especially about the scoped token model.</p></li>
+    <li><h3>Announce it</h3><p>After approval, post in the EmDash Discord plugin showcase so people notice it.</p></li>
+    <li><h3>Later releases</h3><p>Run <code>bun run release:setup</code> once, then release by tagging <code>emdash-publisher@&lt;versi&gt;</code>.</p></li>
+  </ol>
+  <p>Full guide: <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/REGISTRY.md">docs/REGISTRY.md</a>.</p>
+</section>
+</main>
+<footer>EmDash Publisher · MIT © SenimanKode · Security contact: <a href="mailto:support@senimankode.com">support@senimankode.com</a></footer>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"compilerOptions":{"esModuleInterop":true,"module":"preserve","moduleResolution":"bundler","skipLibCheck":true,"strict":true,"target":"ES2022","types":["bun"],"verbatimModuleSyntax":true},"exclude":["node_modules","dist"],"include":["src/**/*","tests/**/*"]}

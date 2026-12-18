@@ -1,0 +1,61 @@
+{
+	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+
+	"slug": "emdash-publisher",
+	"name": "EmDash Publisher",
+	"description": "Publish from your app to your EmDash site with scoped, revocable tokens — no broad personal access token.",
+	"keywords": ["publishing", "api", "automation", "cms", "content"],
+
+	// TODO(publisher): replace with the real Atmosphere (atproto) DID or handle
+	// of SenimanKode before publishing to the registry, e.g.
+	// "did:plc:xxxxxxxxxxxxxxxxxxxxxxxx" or "senimankode.com".
+	// Create the account, then run: emdash-plugin login <handle>
+	// See docs/REGISTRY.md for the exact steps. This placeholder is NOT a real
+	// identity and must not be published as-is.
+	"publisher": "did:plc:todo0000000000000000000",
+
+	"license": "MIT",
+	"author": {
+		"name": "SenimanKode",
+		"email": "support@senimankode.com",
+		"url": "https://senimankode.com"
+	},
+	"security": { "email": "support@senimankode.com" },
+	"repo": "https://github.com/Orlinkzz/emdash-publisher",
+
+	// Trust contract — the minimum this plugin needs:
+	// - schema:read     discover collections/fields for mapping
+	// - content:write   create/update drafts, move entries to trash
+	// - content:publish publish entries when the token allows it
+	// - media:write     upload the featured image when the token allows it
+	// No network access: the plugin never calls out.
+	"capabilities": ["schema:read", "content:write", "content:publish", "media:write"],
+	"allowedHosts": [],
+
+	"storage": {
+		// Scoped client tokens. Only SHA-256 hashes are stored.
+		"tokens": { "indexes": ["createdAt"], "uniqueIndexes": ["hash"] },
+		// API audit trail shown in the admin page.
+		"audit_log": { "indexes": ["at", "tokenId", ["tokenId", "at"]] },
+		// One record per (token, idempotencyKey) publish.
+		"idempotency": { "indexes": ["createdAt"] },
+		// Manual field-mapping overrides, one record per collection slug.
+		"mappings": { "indexes": [] },
+		// Fixed-window rate-limit counters, one record per token.
+		"rate_limits": { "indexes": [] }
+	},
+
+	"admin": {
+		"pages": [{ "path": "/publisher", "label": "Publisher", "icon": "settings" }]
+	},
+
+	"release": {
+		"requires": { "env:emdash": ">=1.0.0" }
+	},
+
+	"sections": {
+		"description": "EmDash Publisher lets a publishing app publish articles to your EmDash site with a scoped, revocable token instead of a broad personal access token.\n\nEach token is limited to the collections you choose, can be draft-only or allowed to publish directly, can be allowed or denied media uploads, and can expire. Only the token's SHA-256 hash is stored. Field mapping (title/body/excerpt/featured image/slug) is detected from your schema automatically and can be overridden per collection in the admin page; new collections appear automatically.\n\nPublishes are idempotent, rate-limited per token, and recorded in an audit log in the admin page.",
+		"installation": "Install from the EmDash plugin registry (your site needs a sandbox runner: `@emdash-cms/sandbox-workerd` on Node, or Cloudflare Worker Loader). Then open **Admin → Publisher**, create a token, and paste the endpoint base plus the token into your publishing app. The token is shown once — copy it immediately.",
+		"security": "Tokens are scoped per collection with separate publish/media switches and optional expiry, and can be revoked instantly. Only SHA-256 hashes are stored; verification uses a constant-time comparison. The plugin requests no network access. Report security issues to support@senimankode.com."
+	}
+}
