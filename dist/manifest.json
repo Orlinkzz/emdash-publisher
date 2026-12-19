@@ -1,0 +1,137 @@
+{
+  "id": "emdash-publisher",
+  "version": "0.1.0",
+  "declaredAccess": {
+    "content": {
+      "read": {},
+      "write": {},
+      "publish": {}
+    },
+    "schema": {
+      "read": {}
+    },
+    "media": {
+      "read": {},
+      "write": {}
+    }
+  },
+  "capabilities": [
+    "content:read",
+    "content:write",
+    "content:publish",
+    "schema:read",
+    "media:read",
+    "media:write"
+  ],
+  "allowedHosts": [],
+  "storage": {
+    "tokens": {
+      "indexes": [
+        "createdAt"
+      ],
+      "uniqueIndexes": [
+        "hash"
+      ]
+    },
+    "audit_log": {
+      "indexes": [
+        "at",
+        "tokenId",
+        [
+          "tokenId",
+          "at"
+        ]
+      ]
+    },
+    "idempotency": {
+      "indexes": [
+        "createdAt"
+      ]
+    },
+    "mappings": {
+      "indexes": []
+    },
+    "rate_limits": {
+      "indexes": []
+    }
+  },
+  "hooks": [],
+  "routes": [
+    {
+      "name": "admin",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json"
+      },
+      "permission": "plugins:manage"
+    },
+    {
+      "name": "verify",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json",
+        "maxBytes": 65536,
+        "headers": [
+          "x-emdash-publisher-token"
+        ]
+      },
+      "public": true
+    },
+    {
+      "name": "collections",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json",
+        "maxBytes": 65536,
+        "headers": [
+          "x-emdash-publisher-token"
+        ]
+      },
+      "public": true
+    },
+    {
+      "name": "publish",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json",
+        "maxBytes": 8388608,
+        "headers": [
+          "x-emdash-publisher-token"
+        ]
+      },
+      "public": true
+    },
+    {
+      "name": "delete",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json",
+        "maxBytes": 65536,
+        "headers": [
+          "x-emdash-publisher-token"
+        ]
+      },
+      "public": true
+    }
+  ],
+  "admin": {
+    "pages": [
+      {
+        "path": "/publisher",
+        "label": "Publisher",
+        "icon": "settings"
+      }
+    ],
+    "widgets": []
+  }
+}
