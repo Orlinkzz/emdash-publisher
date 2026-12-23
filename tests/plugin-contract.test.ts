@@ -195,6 +195,27 @@ describe("verify / collections contract", () => {
 		});
 	});
 
+	test("verify accepts the x-sosmedsuite-token header SosmedSuite sends", async () => {
+		const host = await makeHost();
+		const entry = plugin.routes?.verify as {
+			handler: (routeCtx: unknown, ctx: unknown) => Promise<Record<string, unknown>>;
+			request?: { headers?: string[] };
+		};
+		expect(entry.request?.headers).toContain("x-sosmedsuite-token");
+		const result = await entry.handler(
+			{
+				input: {},
+				request: {
+					url: "https://contoh.test/_emdash/api/plugins/r_testplugin1234/verify",
+					method: "POST",
+					headers: { "x-sosmedsuite-token": ` ${host.rawToken} ` },
+				},
+			},
+			host.ctx,
+		);
+		expect(result.ok).toBe(true);
+	});
+
 	test("verify returns site, token scope and only in-scope collections with mapping", async () => {
 		const host = await makeHost();
 		const result = await call(host, "verify", {});

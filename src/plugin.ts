@@ -13,7 +13,8 @@
  *   POST publish     {collection, title, body, excerpt?, slug?,
  *                     status: "draft"|"publish", image?, idempotencyKey, seo?}
  *   POST delete      {collection, id}         -> moves the entry to trash
- * Auth is the `x-emdash-publisher-token` header (Authorization is stripped by
+ * Auth is the `x-emdash-publisher-token` header — `x-sosmedsuite-token` is
+ * accepted as an alias because SosmedSuite sends that name (Authorization is stripped by
  * the host and reserved for EmDash's own bearer tokens). Expected failures
  * return `{ ok: false, code, message }`; the host wraps every return value
  * in its `{ success: true, data }` envelope.
@@ -182,7 +183,10 @@ async function audit(
 type AuthResult = { token: TokenRecord } | { error: ApiError };
 
 async function authenticate(ctx: Ctx, routeCtx: RouteCtx, action: string): Promise<AuthResult> {
-	const presented = routeCtx.request.headers["x-emdash-publisher-token"];
+	const presented = (
+		routeCtx.request.headers["x-emdash-publisher-token"] ??
+		routeCtx.request.headers["x-sosmedsuite-token"]
+	)?.trim();
 	if (!presented) {
 		await audit(ctx, {
 			tokenId: null,
@@ -651,6 +655,9 @@ const STRINGS = {
 		intro:
 			"Connect a publishing app to this site with a scoped token. Each token can only write to the collections you choose, and can be revoked at any time. This is safer than a personal access token, which usually has broad access.",
 		endpointLabel: "Endpoint base — paste this into your publishing app:",
+		copyEndpoint: "Endpoint (click the field, select all, copy)",
+		copyToken: "Token (click the field, select all, copy)",
+		copyKeep: "Keep showing",
 		endpointHint:
 			"Your publishing app calls {endpoint}/verify, /publish and /delete with your token in the x-emdash-publisher-token header.",
 		newTokenTitle: "Your new token (shown once)",
@@ -719,6 +726,9 @@ const STRINGS = {
 		intro:
 			"Hubungkan aplikasi penerbit ke situs ini dengan token terbatas. Setiap token hanya bisa menulis ke koleksi yang Anda pilih dan bisa dicabut kapan saja. Ini lebih aman daripada personal access token yang aksesnya biasanya luas.",
 		endpointLabel: "Endpoint base — tempel ini ke aplikasi penerbit Anda:",
+		copyEndpoint: "Endpoint (klik kolomnya, pilih semua, salin)",
+		copyToken: "Token (klik kolomnya, pilih semua, salin)",
+		copyKeep: "Tetap tampilkan",
 		endpointHint:
 			"Aplikasi penerbit Anda memanggil {endpoint}/verify, /publish, dan /delete dengan token Anda di header x-emdash-publisher-token.",
 		newTokenTitle: "Token baru Anda (ditampilkan sekali)",
@@ -809,6 +819,25 @@ async function renderAdmin(
 	const auditRows = await ctx.storage.audit_log.query({ orderBy: { at: "desc" }, limit: 30 });
 	const base = endpointBase(ctx);
 
+	// Block Kit has no clipboard button, so endpoint/token also render as
+	// text fields: click, select-all, copy always grabs the full value.
+	const copyFields: Block[] = [
+		{
+			type: "text_input",
+			action_id: "copy_endpoint",
+			label: t.copyEndpoint,
+			initial_value: base,
+		},
+	];
+	if (extra.newToken) {
+		copyFields.push({
+			type: "text_input",
+			action_id: "copy_token",
+			label: t.copyToken,
+			initial_value: extra.newToken.raw,
+		});
+	}
+
 	const blocks: Block[] = [
 		{ type: "header", text: t.title },
 		{ type: "section", text: t.intro },
@@ -829,6 +858,13 @@ async function renderAdmin(
 			{ type: "code", code: extra.newToken.raw, language: "bash" },
 		);
 	}
+
+	blocks.push({
+		type: "form",
+		block_id: "copy_values",
+		fields: copyFields,
+		submit: { label: t.copyKeep, action_id: "copy_values" },
+	});
 
 	blocks.push({ type: "divider" }, { type: "header", text: t.createTitle });
 	if (collections.length === 0) {
@@ -1009,6 +1045,17 @@ async function handleAdmin(ctx: Ctx, routeCtx: RouteCtx) {
 	const input = asRecord(routeCtx.input);
 	const type = asString(input.type);
 
+	if (type === "form_submit" && input.action_id === "copy_values") {
+		// Re-render keeping the just-created token visible for copying.
+		const values = asRecord(input.values);
+		const raw = asString(values.copy_token)?.trim();
+		return renderAdmin(
+			ctx,
+			t,
+			raw && raw.startsWith("sk_emd_") ? { newToken: { raw, label: "" } } : {},
+		);
+	}
+
 	if (type === "form_submit" && input.action_id === "create_token") {
 		const values = asRecord(input.values);
 		const label = asString(values.label)?.trim().slice(0, 80);
@@ -1093,7 +1140,7 @@ const publicRoute = (handler: (ctx: Ctx, routeCtx: RouteCtx) => Promise<unknown>
 	methods: ["POST"] as Array<"POST">,
 	request: {
 		body: "json" as const,
-		headers: ["x-emdash-publisher-token"],
+		headers: ["x-emdash-publisher-token", "x-sosmedsuite-token"],
 		maxBytes,
 	},
 	handler: guard(handler),

@@ -42,7 +42,7 @@ Full guide: [docs/REGISTRY.md](docs/REGISTRY.md). In short:
    The bundle must be ≤ 256 KB decompressed, ≤ 128 KB per file, ≤ 20 files.
 6. Log in: `bun run login -- <handle>`.
 7. Publish: `bun run publish`.
-8. Watch the checks: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.0 --watch`.
+8. Watch the checks: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.1 --watch`.
 9. Answer any manual-review questions. Be ready to explain the token model:
    scoped per collection, draft/publish and media switches, hash-only storage,
    revocation, rate limit, audit log, and no network access.
@@ -57,7 +57,7 @@ Base URL is shown on the plugin's admin page:
 so always copy the base from the admin page, never guess it.
 
 All routes are `POST` with JSON bodies and the token in the
-`x-emdash-publisher-token` header. EmDash wraps responses in
+`x-emdash-publisher-token` header (alias `x-sosmedsuite-token` also accepted). EmDash wraps responses in
 `{ success: true, data: … }`; the shapes below are the `data` payload.
 Expected failures return `{ ok: false, code, message }`.
 
