@@ -15,7 +15,9 @@ Each token you create on the **Publisher** admin page can only:
 - live until an expiry date you set (optional).
 
 The token is shown **once** at creation; only its SHA-256 hash is stored.
-Revoke it any time and the client app loses access immediately.
+Revoke it any time and the client app loses access immediately. On the
+admin page the endpoint base and a new token each appear as a single
+field — click it, select all, and copy.
 
 Field mapping (title / body / excerpt / featured image / slug) is detected
 from your collection schema automatically and can be overridden per
@@ -42,7 +44,7 @@ Full guide: [docs/REGISTRY.md](docs/REGISTRY.md). In short:
    The bundle must be ≤ 256 KB decompressed, ≤ 128 KB per file, ≤ 20 files.
 6. Log in: `bun run login -- <handle>`.
 7. Publish: `bun run publish`.
-8. Watch the checks: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.1 --watch`.
+8. Watch the checks: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.2 --watch`.
 9. Answer any manual-review questions. Be ready to explain the token model:
    scoped per collection, draft/publish and media switches, hash-only storage,
    revocation, rate limit, audit log, and no network access.

@@ -62,7 +62,7 @@ a{color:var(--brick)}
     <li><h3>Siapkan situs EmDash</h3><p>Situs memakai HTTPS dan punya sandbox runner (<code>@emdash-cms/sandbox-workerd</code> atau Cloudflare Worker Loader), syarat plugin sandboxed dari registry.</p></li>
     <li><h3>Pasang plugin</h3><p>Dari registry EmDash: buka admin EmDash → Plugins, cari <strong>EmDash Publisher</strong>, pasang, lalu setujui akses yang dideklarasikan. Atau pasang dari kode sumber mengikuti <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></li>
     <li><h3>Buat token</h3><p>Buka halaman admin <strong>EmDash Publisher</strong> di situs Anda. Pilih koleksi yang boleh diisi, tentukan draft-only atau boleh publish, boleh media atau tidak, dan tanggal kedaluwarsa bila perlu. Klik buat token dan salin tokennya — hanya ditampilkan sekali.</p></li>
-    <li><h3>Salin endpoint</h3><p>Halaman admin menampilkan endpoint asli situs Anda. Salin apa adanya; jangan menebak alamatnya.</p></li>
+    <li><h3>Salin endpoint</h3><p>Halaman admin menampilkan endpoint base asli situs Anda sebagai satu kolom. Klik kolomnya, pilih semua, dan salin apa adanya; jangan menebak alamatnya.</p></li>
     <li><h3>Hubungkan aplikasi penerbit</h3><p>Di aplikasi penerbit Anda, isi URL situs, endpoint plugin, dan token. Token disimpan terenkripsi oleh aplikasi klien dan tidak pernah ditampilkan kembali.</p></li>
     <li><h3>Uji satu artikel</h3><p>Buat postingan, pilih kanal EmDash dan koleksinya, simpan sebagai draft dulu. Periksa hasilnya di admin EmDash, baru publish.</p></li>
   </ol>
@@ -88,7 +88,7 @@ bun run build</code></pre>
     <li><h3>Repo tetap public</h3><p>Listing registry menaut ke repo GitHub ini, dan rilis otomatis butuh repo public.</p></li>
     <li><h3>Naikkan versi dan validasi</h3><p>Naikkan <code>version</code> di <code>package.json</code>, lalu jalankan <code>bun install</code>, <code>bun run validate</code>, <code>bun run typecheck</code>, <code>bun test</code>, <code>bun run bundle</code>. Bundle maksimal 256 KB.</p></li>
     <li><h3>Login dan publish</h3><p><code>bun run login -- &lt;handle&gt;</code> lalu <code>bun run publish</code>.</p></li>
-    <li><h3>Pantau pemeriksaan</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.0 --watch</code>. Jawab manual review bila ada, terutama model token terbatasnya.</p></li>
+    <li><h3>Pantau pemeriksaan</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.2 --watch</code>. Jawab manual review bila ada, terutama model token terbatasnya.</p></li>
     <li><h3>Umumkan</h3><p>Setelah disetujui, posting di Discord EmDash bagian plugin showcase agar dinotice.</p></li>
     <li><h3>Rilis berikutnya</h3><p>Jalankan <code>bun run release:setup</code> sekali, lalu rilis lewat tag <code>emdash-publisher@&lt;versi&gt;</code>.</p></li>
   </ol>

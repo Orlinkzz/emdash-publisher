@@ -420,4 +420,156 @@ describe("admin route", () => {
 		expect(created.allowPublish).toBe(false);
 		expect(created.collections).toEqual(["posts", "pages"]);
 	});
+
+	test("endpoint renders once as one field, with no copy form or code block", async () => {
+		const host = await makeHost();
+		const entry = plugin.routes?.admin as {
+			handler: (routeCtx: unknown, ctx: unknown) => Promise<{ blocks: Array<Record<string, unknown>> }>;
+		};
+		for (const locale of ["en", "id"]) {
+			const result = await entry.handler(
+				{
+					input: { type: "page_load", page: "/publisher" },
+					request: { url: "https://contoh.test", method: "POST", headers: {} },
+					ui: { locale },
+				},
+				host.ctx,
+			);
+			const serialized = JSON.stringify(result.blocks);
+			const base = "https://contoh.test/_emdash/api/plugins/r_testplugin1234";
+			expect(serialized.split(base).length - 1).toBe(1);
+			expect(serialized).not.toContain("copy_values");
+			expect(serialized).not.toContain("Keep showing");
+			expect(serialized).not.toContain("Tetap tampilkan");
+			expect(result.blocks.some((b) => b.type === "code")).toBe(false);
+			// The endpoint field lives in an actions block, never inside a form
+			// (a form would force a submit button under it).
+			const endpointFields = result.blocks.flatMap((b) =>
+				b.type === "actions"
+					? (b.elements as Array<Record<string, unknown>>).filter(
+							(el) => el.action_id === "copy_endpoint",
+						)
+					: [],
+			);
+			expect(endpointFields).toEqual([
+				{
+					type: "text_input",
+					action_id: "copy_endpoint",
+					label: "Endpoint base",
+					initial_value: base,
+				},
+			]);
+			const forms = result.blocks.filter((b) => b.type === "form");
+			expect(
+				forms.every(
+					(f) =>
+						!(f.fields as Array<Record<string, unknown>>).some((field) =>
+							String(field.action_id).startsWith("copy_"),
+						),
+				),
+			).toBe(true);
+		}
+	});
+
+	test("revoke is a per-row element-column button, only for active tokens", async () => {
+		const host = await makeHost();
+		const base = { ...host.token, hash: "hash-lain" };
+		await host.ctx.storage.tokens.put("tok-revoked", {
+			...base,
+			id: "tok-revoked",
+			label: "Sudah dicabut",
+			createdAt: "2026-12-17T00:00:00.000Z",
+			revokedAt: "2026-12-18T01:00:00.000Z",
+		} as TokenRecord & Record<string, unknown>);
+		await host.ctx.storage.tokens.put("tok-expired", {
+			...base,
+			id: "tok-expired",
+			label: "Sudah kedaluwarsa",
+			createdAt: "2026-12-16T00:00:00.000Z",
+			expiresAt: "2020-01-01T00:00:00.000Z",
+		} as TokenRecord & Record<string, unknown>);
+		const entry = plugin.routes?.admin as {
+			handler: (routeCtx: unknown, ctx: unknown) => Promise<{ blocks: Array<Record<string, unknown>> }>;
+		};
+		const result = await entry.handler(
+			{
+				input: { type: "page_load", page: "/publisher" },
+				request: { url: "https://contoh.test", method: "POST", headers: {} },
+				ui: { locale: "id" },
+			},
+			host.ctx,
+		);
+		const table = result.blocks.find(
+			(b) => b.type === "table" && b.page_action_id === "tokens_table",
+		) as Record<string, unknown>;
+		const columns = table.columns as Array<Record<string, unknown>>;
+		expect(columns[columns.length - 1]).toEqual({
+			key: "action",
+			label: "Aksi",
+			format: "element",
+		});
+		const rows = table.rows as Array<Record<string, unknown>>;
+		const byLabel = new Map(rows.map((r) => [r.label, r]));
+		expect(byLabel.get("Publisher test")?.status).toBe("aktif");
+		expect(byLabel.get("Publisher test")?.action).toMatchObject({
+			type: "button",
+			action_id: "revoke_token",
+			label: "Cabut",
+			style: "secondary",
+			value: "tok-1",
+			confirm: { style: "danger" },
+		});
+		expect(byLabel.get("Sudah dicabut")?.status).toBe("dicabut");
+		expect(byLabel.get("Sudah dicabut")?.action).toBeNull();
+		expect(byLabel.get("Sudah kedaluwarsa")?.status).toBe("kedaluwarsa");
+		expect(byLabel.get("Sudah kedaluwarsa")?.action).toBeNull();
+		// No standalone revoke buttons stacked under the table.
+		const stacked = result.blocks.filter(
+			(b) =>
+				b.type === "actions" &&
+				(b.elements as Array<Record<string, unknown>>).some(
+					(el) => el.action_id === "revoke_token",
+				),
+		);
+		expect(stacked).toEqual([]);
+	});
+
+	test("new token renders once as one field and survives the field blur", async () => {
+		const host = await makeHost();
+		const entry = plugin.routes?.admin as {
+			handler: (routeCtx: unknown, ctx: unknown) => Promise<{ blocks: Array<Record<string, unknown>> }>;
+		};
+		const created = await entry.handler(
+			{
+				input: {
+					type: "form_submit",
+					action_id: "create_token",
+					values: {
+						label: "Baru",
+						collections: ["posts"],
+						allow_publish: true,
+						allow_media: true,
+						expires_at: "",
+					},
+				},
+				request: { url: "https://contoh.test", method: "POST", headers: {} },
+				ui: { locale: "en" },
+			},
+			host.ctx,
+		);
+		const serialized = JSON.stringify(created.blocks);
+		const raw = /sk_emd_[A-Za-z0-9_-]+/.exec(serialized)?.[0] as string;
+		expect(serialized.split(raw).length - 1).toBe(1);
+		expect(created.blocks.some((b) => b.type === "code")).toBe(false);
+		// Blurring the copy field dispatches block_action; the token stays.
+		const blurred = await entry.handler(
+			{
+				input: { type: "block_action", action_id: "copy_token", value: raw },
+				request: { url: "https://contoh.test", method: "POST", headers: {} },
+				ui: { locale: "en" },
+			},
+			host.ctx,
+		);
+		expect(JSON.stringify(blurred.blocks)).toContain(raw);
+	});
 });

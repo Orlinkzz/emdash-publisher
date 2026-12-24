@@ -26,7 +26,7 @@ repository deliberately ships with a placeholder publisher.
    in registry listings, and delegated (automated) releases require a
    canonical public GitHub repository. The repository is public:
    https://github.com/Orlinkzz/emdash-publisher
-4. **Version.** `package.json` is the single source of truth (`0.1.0`).
+4. **Version.** `package.json` is the single source of truth (`0.1.2`).
    Bump it for every release (published versions are immutable):
    **major** when the trust contract broadens (new `capabilities` or
    `allowedHosts` — installed sites must re-approve), **minor** for new
@@ -61,7 +61,7 @@ release records. Success output shows the registry identifier
 and a status command:
 
 ```sh
-pnpm exec emdash-plugin info <handle> emdash-publisher --version 0.1.0 --watch
+pnpm exec emdash-plugin info <handle> emdash-publisher --version 0.1.2 --watch
 ```
 
 Before approval, `info` reads the labeler's current checks; unapproved

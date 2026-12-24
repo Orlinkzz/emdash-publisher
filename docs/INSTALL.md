@@ -71,15 +71,15 @@ trust contract.
 ## Connect your publishing app
 
 1. In EmDash admin, open **Publisher**.
-2. Note the **endpoint base** shown at the top, e.g.
-   `https://your-site.com/_emdash/api/plugins/r_abcd1234efgh5678`.
+2. Copy the **endpoint base** field at the top (click it, select all,
+   copy), e.g. `https://your-site.com/_emdash/api/plugins/r_abcd1234efgh5678`.
 3. Create a token:
    - give it a label (e.g. "Production publisher"),
    - tick the collections the client app may write to,
    - choose whether it may publish directly or only create drafts,
    - choose whether it may upload featured images,
    - optionally set an expiry date.
-4. Copy the token (`sk_emd_…`) immediately — it is shown **once**. Only its
+4. Copy the token (`sk_emd_…`) from its field immediately — it is shown **once**. Only its
    SHA-256 hash is stored, so it cannot be recovered. Lost it? Revoke and
    create a new one.
 5. In your publishing app, add the connection with the endpoint base and

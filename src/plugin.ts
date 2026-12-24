@@ -654,12 +654,10 @@ const STRINGS = {
 		title: "EmDash Publisher",
 		intro:
 			"Connect a publishing app to this site with a scoped token. Each token can only write to the collections you choose, and can be revoked at any time. This is safer than a personal access token, which usually has broad access.",
-		endpointLabel: "Endpoint base — paste this into your publishing app:",
-		copyEndpoint: "Endpoint (click the field, select all, copy)",
-		copyToken: "Token (click the field, select all, copy)",
-		copyKeep: "Keep showing",
+		endpointLabel: "Endpoint base",
+		tokenLabel: "Token",
 		endpointHint:
-			"Your publishing app calls {endpoint}/verify, /publish and /delete with your token in the x-emdash-publisher-token header.",
+			"Paste this into your publishing app. It calls /verify, /publish and /delete under this endpoint, with your token in the x-emdash-publisher-token header.",
 		newTokenTitle: "Your new token (shown once)",
 		newTokenHint:
 			"Copy it now into your publishing app. Only a hash is stored here, so it cannot be shown again. If you lose it, revoke it and create a new one.",
@@ -682,6 +680,9 @@ const STRINGS = {
 		colCreated: "Created",
 		colLastUsed: "Last used",
 		colStatus: "Status",
+		statusActive: "active",
+		statusRevoked: "revoked",
+		statusExpired: "expired",
 		never: "never",
 		publish: "publish",
 		draftOnly: "draft only",
@@ -725,12 +726,10 @@ const STRINGS = {
 		title: "EmDash Publisher",
 		intro:
 			"Hubungkan aplikasi penerbit ke situs ini dengan token terbatas. Setiap token hanya bisa menulis ke koleksi yang Anda pilih dan bisa dicabut kapan saja. Ini lebih aman daripada personal access token yang aksesnya biasanya luas.",
-		endpointLabel: "Endpoint base — tempel ini ke aplikasi penerbit Anda:",
-		copyEndpoint: "Endpoint (klik kolomnya, pilih semua, salin)",
-		copyToken: "Token (klik kolomnya, pilih semua, salin)",
-		copyKeep: "Tetap tampilkan",
+		endpointLabel: "Endpoint base",
+		tokenLabel: "Token",
 		endpointHint:
-			"Aplikasi penerbit Anda memanggil {endpoint}/verify, /publish, dan /delete dengan token Anda di header x-emdash-publisher-token.",
+			"Tempel ini ke aplikasi penerbit Anda. Aplikasi itu memanggil /verify, /publish, dan /delete di bawah endpoint ini, dengan token Anda di header x-emdash-publisher-token.",
 		newTokenTitle: "Token baru Anda (ditampilkan sekali)",
 		newTokenHint:
 			"Salin sekarang ke aplikasi penerbit Anda. Di sini hanya hash-nya yang disimpan, jadi token tidak bisa ditampilkan lagi. Kalau hilang, cabut dan buat yang baru.",
@@ -753,6 +752,9 @@ const STRINGS = {
 		colCreated: "Dibuat",
 		colLastUsed: "Terakhir dipakai",
 		colStatus: "Status",
+		statusActive: "aktif",
+		statusRevoked: "dicabut",
+		statusExpired: "kedaluwarsa",
 		never: "belum pernah",
 		publish: "publish",
 		draftOnly: "draft saja",
@@ -819,54 +821,56 @@ async function renderAdmin(
 	const auditRows = await ctx.storage.audit_log.query({ orderBy: { at: "desc" }, limit: 30 });
 	const base = endpointBase(ctx);
 
-	// Block Kit has no clipboard button, so endpoint/token also render as
-	// text fields: click, select-all, copy always grabs the full value.
-	const copyFields: Block[] = [
-		{
-			type: "text_input",
-			action_id: "copy_endpoint",
-			label: t.copyEndpoint,
-			initial_value: base,
-		},
-	];
-	if (extra.newToken) {
-		copyFields.push({
-			type: "text_input",
-			action_id: "copy_token",
-			label: t.copyToken,
-			initial_value: extra.newToken.raw,
-		});
-	}
-
+	// Block Kit has no clipboard button, and a form always renders its
+	// submit button (FormBlock.submit is required and validated). An
+	// actions block may hold a text_input directly (ActionElement includes
+	// TextInputElement, and the renderer renders it there), so the endpoint
+	// — and a just-created token — each appear exactly once, as one field
+	// the admin can select-all and copy, with no submit button at all.
+	// Blurring such a field dispatches a block_action; handleAdmin answers
+	// copy_endpoint/copy_token by re-rendering (keeping a new token shown).
 	const blocks: Block[] = [
 		{ type: "header", text: t.title },
 		{ type: "section", text: t.intro },
-		{ type: "context", text: t.endpointLabel },
-		{ type: "code", code: base, language: "bash" },
-		{ type: "context", text: t.endpointHint.replace("{endpoint}", base) },
+		{
+			type: "actions",
+			elements: [
+				{
+					type: "text_input",
+					action_id: "copy_endpoint",
+					label: t.endpointLabel,
+					initial_value: base,
+				},
+			],
+		},
+		{ type: "context", text: t.endpointHint },
 	];
 
 	if (extra.newToken) {
 		blocks.push(
-			{ type: "divider" },
 			{
 				type: "banner",
-				title: `${t.newTokenTitle}: ${extra.newToken.label}`,
+				title: extra.newToken.label
+					? `${t.newTokenTitle}: ${extra.newToken.label}`
+					: t.newTokenTitle,
 				description: t.newTokenHint,
 				variant: "alert",
 			},
-			{ type: "code", code: extra.newToken.raw, language: "bash" },
+			{
+				type: "actions",
+				elements: [
+					{
+						type: "text_input",
+						action_id: "copy_token",
+						label: t.tokenLabel,
+						initial_value: extra.newToken.raw,
+					},
+				],
+			},
 		);
 	}
 
-	blocks.push({
-		type: "form",
-		block_id: "copy_values",
-		fields: copyFields,
-		submit: { label: t.copyKeep, action_id: "copy_values" },
-	});
-
-	blocks.push({ type: "divider" }, { type: "header", text: t.createTitle });
+	blocks.push({ type: "header", text: t.createTitle });
 	if (collections.length === 0) {
 		blocks.push({ type: "banner", title: t.noCollections, variant: "alert" });
 	} else {
@@ -909,10 +913,16 @@ async function renderAdmin(
 		});
 	}
 
-	blocks.push({ type: "divider" }, { type: "header", text: t.tokensTitle });
+	blocks.push({ type: "header", text: t.tokensTitle });
 	if (tokens.length === 0) {
 		blocks.push({ type: "empty", title: t.noTokens });
 	} else {
+		const statusLabel = (token: TokenRecord) =>
+			tokenState(token) === "active"
+				? t.statusActive
+				: tokenState(token) === "revoked"
+					? t.statusRevoked
+					: t.statusExpired;
 		blocks.push({
 			type: "table",
 			columns: [
@@ -922,6 +932,7 @@ async function renderAdmin(
 				{ key: "created", label: t.colCreated },
 				{ key: "lastUsed", label: t.colLastUsed },
 				{ key: "status", label: t.colStatus, format: "badge" },
+				{ key: "action", label: t.colAction, format: "element" },
 			],
 			rows: tokens.map((token) => ({
 				label: token.label,
@@ -929,37 +940,33 @@ async function renderAdmin(
 				access: `${token.allowPublish ? t.publish : t.draftOnly} · ${token.allowMedia ? t.media : t.noMedia}`,
 				created: token.createdAt.slice(0, 10),
 				lastUsed: token.lastUsedAt ? token.lastUsedAt.slice(0, 16).replace("T", " ") : t.never,
-				status: tokenState(token),
+				status: statusLabel(token),
+				// Revoke lives in its own row; non-active tokens get no button
+				// (a null element cell renders empty).
+				action:
+					tokenState(token) === "active"
+						? {
+								type: "button",
+								action_id: "revoke_token",
+								label: t.revoke,
+								style: "secondary",
+								value: token.id,
+								confirm: {
+									title: t.revokeConfirmTitle,
+									text: t.revokeConfirmText,
+									confirm: t.revokeConfirm,
+									deny: t.cancel,
+									style: "danger",
+								},
+							}
+						: null,
 			})),
 			page_action_id: "tokens_table",
 			empty_text: t.noTokens,
 		});
-		for (const token of tokens) {
-			if (tokenState(token) !== "active") continue;
-			blocks.push({
-				type: "actions",
-				elements: [
-					{
-						type: "button",
-						action_id: "revoke_token",
-						label: `${t.revoke}: ${token.label}`,
-						style: "danger",
-						value: token.id,
-						confirm: {
-							title: t.revokeConfirmTitle,
-							text: t.revokeConfirmText,
-							confirm: t.revokeConfirm,
-							deny: t.cancel,
-							style: "danger",
-						},
-					},
-				],
-			});
-		}
 	}
 
 	blocks.push(
-		{ type: "divider" },
 		{ type: "header", text: t.mappingTitle },
 		{ type: "section", text: t.mappingIntro },
 	);
@@ -1010,7 +1017,7 @@ async function renderAdmin(
 		});
 	}
 
-	blocks.push({ type: "divider" }, { type: "header", text: t.auditTitle });
+	blocks.push({ type: "header", text: t.auditTitle });
 	blocks.push({
 		type: "table",
 		columns: [
@@ -1045,14 +1052,20 @@ async function handleAdmin(ctx: Ctx, routeCtx: RouteCtx) {
 	const input = asRecord(routeCtx.input);
 	const type = asString(input.type);
 
-	if (type === "form_submit" && input.action_id === "copy_values") {
-		// Re-render keeping the just-created token visible for copying.
-		const values = asRecord(input.values);
-		const raw = asString(values.copy_token)?.trim();
+	if (
+		type === "block_action" &&
+		(input.action_id === "copy_endpoint" || input.action_id === "copy_token")
+	) {
+		// The copy fields sit outside any form; blurring one dispatches this
+		// action. Nothing changed — re-render, keeping a just-created token
+		// visible so copying it and clicking away does not lose it.
+		const raw = asString(input.value)?.trim();
 		return renderAdmin(
 			ctx,
 			t,
-			raw && raw.startsWith("sk_emd_") ? { newToken: { raw, label: "" } } : {},
+			input.action_id === "copy_token" && raw && raw.startsWith("sk_emd_")
+				? { newToken: { raw, label: "" } }
+				: {},
 		);
 	}
 

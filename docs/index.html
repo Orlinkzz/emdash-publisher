@@ -62,7 +62,7 @@ a{color:var(--brick)}
     <li><h3>Prepare your EmDash site</h3><p>Your site uses HTTPS and has a sandbox runner (<code>@emdash-cms/sandbox-workerd</code> or Cloudflare Worker Loader), required for sandboxed registry plugins.</p></li>
     <li><h3>Install the plugin</h3><p>From the EmDash registry: open EmDash admin → Plugins, search for <strong>EmDash Publisher</strong>, install it, and approve the declared access. Or install from source following <a href="https://github.com/Orlinkzz/emdash-publisher/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p></li>
     <li><h3>Create a token</h3><p>Open the <strong>Publisher</strong> admin page on your site. Choose the collections it may write to, draft-only or publish, media allowed or not, and an expiry date if needed. Create the token and copy it — it is shown only once.</p></li>
-    <li><h3>Copy the endpoint</h3><p>The admin page shows your site's real endpoint. Copy it exactly; never guess it.</p></li>
+    <li><h3>Copy the endpoint</h3><p>The admin page shows your site's real endpoint base as a single field. Click it, select all, and copy it exactly; never guess it.</p></li>
     <li><h3>Connect your publishing app</h3><p>In your publishing app, enter the site URL, plugin endpoint, and token. The client app stores the token encrypted and never shows it again.</p></li>
     <li><h3>Test one article</h3><p>Create a post, choose the EmDash channel and collection, and save it as a draft first. Check the result in EmDash admin, then publish.</p></li>
   </ol>
@@ -88,7 +88,7 @@ bun run build</code></pre>
     <li><h3>Keep the repository public</h3><p>Registry listings link to this GitHub repository, and delegated releases require a public repository.</p></li>
     <li><h3>Bump the version and validate</h3><p>Bump <code>version</code> in <code>package.json</code>, then run <code>bun install</code>, <code>bun run validate</code>, <code>bun run typecheck</code>, <code>bun test</code>, <code>bun run bundle</code>. The bundle must be at most 256 KB.</p></li>
     <li><h3>Log in and publish</h3><p><code>bun run login -- &lt;handle&gt;</code> lalu <code>bun run publish</code>.</p></li>
-    <li><h3>Watch the checks</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.0 --watch</code>. Answer any manual-review questions, especially about the scoped token model.</p></li>
+    <li><h3>Watch the checks</h3><p><code>bunx emdash-plugin info &lt;handle&gt; emdash-publisher --version 0.1.2 --watch</code>. Answer any manual-review questions, especially about the scoped token model.</p></li>
     <li><h3>Announce it</h3><p>After approval, post in the EmDash Discord plugin showcase so people notice it.</p></li>
     <li><h3>Later releases</h3><p>Run <code>bun run release:setup</code> once, then release by tagging <code>emdash-publisher@&lt;versi&gt;</code>.</p></li>
   </ol>

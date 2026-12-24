@@ -17,6 +17,8 @@ Setiap token yang Anda buat di halaman admin **Publisher** hanya bisa:
 
 Token ditampilkan **sekali** saat dibuat; yang disimpan hanya hash SHA-256-nya.
 Token bisa dicabut kapan saja dan aplikasi klien langsung kehilangan akses.
+Di halaman admin, endpoint base dan token baru masing-masing tampil sebagai
+satu kolom — klik kolomnya, pilih semua, lalu salin.
 
 Pemetaan field (judul / isi / ringkasan / gambar unggulan / slug) terdeteksi
 otomatis dari skema koleksi Anda dan bisa diubah per koleksi di halaman admin.
@@ -41,7 +43,7 @@ Panduan lengkap: [docs/REGISTRY.md](docs/REGISTRY.md) (bahasa Inggris). Ringkasn
 5. Validasi lokal: `bun install && bun run validate && bun run typecheck && bun test && bun run bundle`.
 6. Login: `bun run login -- <handle>`.
 7. Publish: `bun run publish`.
-8. Pantau pemeriksaan: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.0 --watch`.
+8. Pantau pemeriksaan: `bunx emdash-plugin info <handle> emdash-publisher --version 0.1.2 --watch`.
 9. Jawab pertanyaan manual review bila ada, terutama model token terbatasnya.
 10. Setelah disetujui, umumkan di Discord EmDash bagian plugin showcase.
 11. Rilis berikutnya: jalankan `bun run release:setup` sekali, lalu rilis
