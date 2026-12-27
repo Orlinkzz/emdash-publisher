@@ -1,6 +1,6 @@
 {
   "id": "emdash-publisher",
-  "version": "0.1.2",
+  "version": "1.0.0",
   "declaredAccess": {
     "content": {
       "read": {},
@@ -114,6 +114,21 @@
     },
     {
       "name": "delete",
+      "methods": [
+        "POST"
+      ],
+      "request": {
+        "body": "json",
+        "maxBytes": 65536,
+        "headers": [
+          "x-emdash-publisher-token",
+          "x-sosmedsuite-token"
+        ]
+      },
+      "public": true
+    },
+    {
+      "name": "calendar",
       "methods": [
         "POST"
       ],

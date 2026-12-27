@@ -9,7 +9,7 @@ const descriptor = Object.freeze({
 	"id": "emdash-publisher",
 	"displayName": "EmDash Publisher",
 	"description": "Publish from your app to your EmDash site with scoped, revocable tokens — no broad personal access token.",
-	"version": "0.1.2",
+	"version": "1.0.0",
 	"format": "standard",
 	"entrypoint": "emdash-publisher/sandbox",
 	"capabilities": [
@@ -111,6 +111,21 @@ const descriptor = Object.freeze({
 		},
 		{
 			"name": "delete",
+			"methods": [
+				"POST"
+			],
+			"request": {
+				"body": "json",
+				"maxBytes": 65536,
+				"headers": [
+					"x-emdash-publisher-token",
+					"x-sosmedsuite-token"
+				]
+			},
+			"public": true
+		},
+		{
+			"name": "calendar",
 			"methods": [
 				"POST"
 			],

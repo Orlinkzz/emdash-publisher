@@ -70,6 +70,7 @@ Any publishing app can connect through this same API.
 | `POST /verify` | `{}` | `{ ok, site: {name, url}, token: {label, collections, allowPublish, allowMedia}, collections: [{slug, label, fields: [{slug, label, type, required}], mapping: {title, body, excerpt, image, slug}}] }` — only collections in the token's scope |
 | `POST /collections` | `{}` | Same payload as `/verify` |
 | `POST /publish` | `{collection, title, body, excerpt?, slug?, status: "draft"\|"publish", image?: {filename, contentType, dataBase64, alt?}, idempotencyKey, seo?: {title, description}}` | `{ ok, id, slug, status, url, collection, duplicate?, warnings? }` |
+| `POST /calendar` | `{from?, to?, limit?}` | `{ ok, site, timezone, items: [{id, collection, title, slug, locale, status, scheduledAt, publishedAt, url, cover}] }` — scheduled + published entries in token scope, for calendar sync (read-only) |
 | `POST /delete` | `{collection, id}` | `{ ok, deleted: true }` (entry moves to trash) |
 
 Error codes: `UNAUTHORIZED`, `COLLECTION_NOT_ALLOWED`,

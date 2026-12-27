@@ -13,6 +13,7 @@
  *   POST publish     {collection, title, body, excerpt?, slug?,
  *                     status: "draft"|"publish", image?, idempotencyKey, seo?}
  *   POST delete      {collection, id}         -> moves the entry to trash
+ *   POST calendar    {from?,to?,limit?}      -> scheduled/published entries for calendar sync
  * Auth is the `x-emdash-publisher-token` header — `x-sosmedsuite-token` is
  * accepted as an alias because SosmedSuite sends that name (Authorization is stripped by
  * the host and reserved for EmDash's own bearer tokens). Expected failures
@@ -37,6 +38,7 @@ import {
 	type MappingOverride,
 	type SchemaCollection,
 } from "./lib/mapping.js";
+import { filterCalendar, toCalendarItem } from "./lib/calendar.js";
 import { excerptFrom, markdownToPortableText, stripMarkdown } from "./lib/markdown.js";
 import {
 	constantTimeEqual,
@@ -110,6 +112,10 @@ interface Ctx {
 			options: { _rev: string },
 		): Promise<{ item: ContentItemLike; _rev: string }>;
 		getPublicUrl?(collection: string, id: string): Promise<string | null>;
+		list?(
+			collection: string,
+			options?: { where?: { status?: string; locale?: string }; limit?: number; cursor?: string; orderBy?: Record<string, "asc" | "desc"> },
+		): Promise<{ items: Array<Record<string, unknown>>; nextCursor?: string | null; hasMore?: boolean } | Array<Record<string, unknown>>>;
 	};
 	media?: {
 		upload(
@@ -624,6 +630,43 @@ async function handleDelete(ctx: Ctx, routeCtx: RouteCtx) {
 	});
 	if (!deleted) return err("NOT_FOUND", `Entry '${id}' was not found in '${collectionSlug}'.`);
 	return { ok: true as const, deleted: true as const };
+}
+
+// ---------------------------------------------------------------------------
+// Calendar (read scheduled/published entries for sync)
+// ---------------------------------------------------------------------------
+
+async function handleCalendar(ctx: Ctx, routeCtx: RouteCtx) {
+	const action = "calendar";
+	const auth = await authenticate(ctx, routeCtx, action);
+	if ("error" in auth) return auth.error;
+	const input = asRecord(routeCtx.input);
+	const from = asString(input.from);
+	const to = asString(input.to);
+	const limit = Math.min(Math.max(Number(input.limit) || 200, 1), 500);
+	if (!ctx.content?.list) return err("CONTENT_UNAVAILABLE", "Content reading is not available on this site.");
+	const items = [];
+	for (const slug of auth.token.collections) {
+		const collection = await ctx.schema?.getCollection(slug);
+		if (!collection) continue;
+		const mapping = await mappingFor(ctx, collection);
+		for (const status of ["scheduled", "published"]) {
+			let cursor: string | undefined;
+			for (let page = 0; page < 5; page++) {
+				const res: any = await ctx.content.list(slug, { where: { status }, limit: 100, cursor });
+				const rows: any[] = Array.isArray(res) ? res : (res.items ?? []);
+				for (const raw of rows) {
+					const item = toCalendarItem(slug, raw, mapping, ctx.site.url, collection.urlPattern);
+					if (item) items.push(item);
+				}
+				cursor = !Array.isArray(res) ? (res.nextCursor ?? undefined) : undefined;
+				if (!cursor || rows.length === 0) break;
+			}
+		}
+	}
+	const filtered = filterCalendar(items, from, to).slice(0, limit);
+	await audit(ctx, { tokenId: auth.token.id, tokenLabel: auth.token.label, action, collection: null, entryId: null, result: "ok" });
+	return { ok: true as const, site: { name: ctx.site.name, url: ctx.site.url }, timezone: "Asia/Jakarta", items: filtered };
 }
 
 function guard(handler: (ctx: Ctx, routeCtx: RouteCtx) => Promise<unknown>) {
@@ -1175,6 +1218,7 @@ const plugin: SandboxedPlugin = {
 		),
 		publish: publicRoute(handlePublish, 8 * 1024 * 1024),
 		delete: publicRoute(handleDelete, 65_536),
+		calendar: publicRoute(handleCalendar, 65_536),
 	},
 };
 
