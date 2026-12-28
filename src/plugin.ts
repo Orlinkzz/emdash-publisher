@@ -39,6 +39,7 @@ import {
 	type SchemaCollection,
 } from "./lib/mapping.js";
 import { filterCalendar, toCalendarItem } from "./lib/calendar.js";
+import { filterActivity, groupActivity, paginate } from "./lib/activity.js";
 import { excerptFrom, markdownToPortableText, stripMarkdown } from "./lib/markdown.js";
 import {
 	constantTimeEqual,
@@ -764,6 +765,32 @@ const STRINGS = {
 		needLabel: "Give the token a label.",
 		needCollections: "Choose at least one collection.",
 		badExpiry: "The expiry date could not be read, or it is in the past.",
+		statActiveTokens: "Active tokens",
+		statLastPublish: "Last publish",
+		statCalendarSync: "Last calendar sync",
+		statErrors: "Errors (recent)",
+		testConnection: "Test connection",
+		testOk: "Connection OK: plugin, collections and tokens are readable.",
+		testFail: "Connection problem: no active token or no collection is available.",
+		copyHint: "Select the full endpoint above to copy it.",
+		viewGrouped: "Grouped",
+		viewList: "List",
+		viewTable: "Table",
+		searchActivity: "Search activity",
+		searchPlaceholder: "token, action, collection, entry…",
+		filterAction: "Action",
+		filterResult: "Result",
+		all: "All",
+		resultOk: "OK",
+		resultError: "Errors",
+		apply: "Apply",
+		prev: "Previous",
+		next: "Next",
+		pageOf: "Page",
+		of: "of",
+		times: "×",
+		noActivityMatch: "No activity matches this filter.",
+		count: "Count",
 	},
 	id: {
 		title: "EmDash Publisher",
@@ -836,6 +863,32 @@ const STRINGS = {
 		needLabel: "Beri label untuk token.",
 		needCollections: "Pilih minimal satu koleksi.",
 		badExpiry: "Tanggal kedaluwarsa tidak terbaca, atau sudah lewat.",
+		statActiveTokens: "Token aktif",
+		statLastPublish: "Publish terakhir",
+		statCalendarSync: "Sinkron kalender terakhir",
+		statErrors: "Error (terbaru)",
+		testConnection: "Tes koneksi",
+		testOk: "Koneksi OK: plugin, koleksi, dan token terbaca.",
+		testFail: "Koneksi bermasalah: tidak ada token aktif atau koleksi tersedia.",
+		copyHint: "Pilih seluruh endpoint di atas untuk menyalinnya.",
+		viewGrouped: "Terkelompok",
+		viewList: "Daftar",
+		viewTable: "Tabel",
+		searchActivity: "Cari aktivitas",
+		searchPlaceholder: "token, aksi, koleksi, konten…",
+		filterAction: "Aksi",
+		filterResult: "Hasil",
+		all: "Semua",
+		resultOk: "OK",
+		resultError: "Error",
+		apply: "Terapkan",
+		prev: "Sebelumnya",
+		next: "Berikutnya",
+		pageOf: "Halaman",
+		of: "dari",
+		times: "×",
+		noActivityMatch: "Tidak ada aktivitas yang cocok dengan filter ini.",
+		count: "Jumlah",
 	},
 } as const;
 
@@ -853,15 +906,33 @@ const SLOT_FIELD_TYPES: Record<keyof FieldMapping, string[]> = {
 	slug: ["slug", "string"],
 };
 
+interface ActivityState { view: "grouped" | "list" | "table"; page: number; query: string; action: string; result: string; }
+const DEFAULT_ACTIVITY: ActivityState = { view: "grouped", page: 1, query: "", action: "all", result: "all" };
+function activityState(value: unknown): ActivityState {
+	const v = asRecord(value);
+	return {
+		view: v.view === "list" || v.view === "table" ? v.view : "grouped",
+		page: Math.max(1, Number(v.page) || 1),
+		query: typeof v.query === "string" ? v.query : "",
+		action: typeof v.action === "string" ? v.action : "all",
+		result: typeof v.result === "string" ? v.result : "all",
+	};
+}
+
 async function renderAdmin(
 	ctx: Ctx,
 	t: Strings,
-	extra: { newToken?: { raw: string; label: string }; toast?: { message: string; type: string } } = {},
+	extra: { newToken?: { raw: string; label: string }; toast?: { message: string; type: string }; activity?: ActivityState } = {},
 ): Promise<{ blocks: Block[]; toast?: { message: string; type: string } }> {
 	const collections = ((await ctx.schema?.listCollections()) ?? []).filter((c) => !c.hidden);
 	const tokenRows = await ctx.storage.tokens.query({ orderBy: { createdAt: "desc" }, limit: 100 });
 	const tokens = tokenRows.items.map((item) => item.data);
-	const auditRows = await ctx.storage.audit_log.query({ orderBy: { at: "desc" }, limit: 30 });
+	const auditRows = await ctx.storage.audit_log.query({ orderBy: { at: "desc" }, limit: 500 });
+	const auditAll = auditRows.items.map((i) => i.data);
+	const fmtTime = (at?: string | null) => at ? at.slice(0, 16).replace("T", " ") : t.never;
+	const lastPublish = auditAll.find((a) => a.action === "publish" && (a.result === "published" || a.result === "draft"));
+	const lastCalendar = auditAll.find((a) => a.action === "calendar" && a.result === "ok");
+	const errorCount = auditAll.filter((a) => !["ok","published","draft","deleted","duplicate"].includes(a.result)).length;
 	const base = endpointBase(ctx);
 
 	// Block Kit has no clipboard button, and a form always renders its
@@ -876,17 +947,24 @@ async function renderAdmin(
 		{ type: "header", text: t.title },
 		{ type: "section", text: t.intro },
 		{
-			type: "actions",
-			elements: [
-				{
-					type: "text_input",
-					action_id: "copy_endpoint",
-					label: t.endpointLabel,
-					initial_value: base,
-				},
+			type: "stats",
+			items: [
+				{ label: t.statActiveTokens, value: tokens.filter((x) => tokenState(x) === "active").length },
+				{ label: t.statLastPublish, value: fmtTime(lastPublish?.at) },
+				{ label: t.statCalendarSync, value: fmtTime(lastCalendar?.at) },
+				{ label: t.statErrors, value: errorCount, trend: errorCount > 0 ? "down" : "neutral" },
 			],
 		},
-		{ type: "context", text: t.endpointHint },
+		{ type: "header", text: t.endpointLabel },
+		{ type: "code", code: base, language: "bash" },
+		{ type: "context", text: `${t.copyHint} ${t.endpointHint}` },
+		{
+			type: "actions",
+			elements: [
+				{ type: "button", action_id: "test_connection", label: t.testConnection, style: "primary" },
+				{ type: "button", action_id: "refresh", label: t.refresh },
+			],
+		},
 	];
 
 	if (extra.newToken) {
@@ -899,17 +977,7 @@ async function renderAdmin(
 				description: t.newTokenHint,
 				variant: "alert",
 			},
-			{
-				type: "actions",
-				elements: [
-					{
-						type: "text_input",
-						action_id: "copy_token",
-						label: t.tokenLabel,
-						initial_value: extra.newToken.raw,
-					},
-				],
-			},
+			{ type: "code", code: extra.newToken.raw, language: "bash" },
 		);
 	}
 
@@ -1060,31 +1128,82 @@ async function renderAdmin(
 		});
 	}
 
+	// --- Recent activity: grouped (default) / list / table, filtered + paged
+	const act = extra.activity ?? DEFAULT_ACTIVITY;
+	const filtered = filterActivity(auditAll, act);
+	const grouped = groupActivity(filtered);
+	const sourceRows = act.view === "grouped" ? grouped : filtered.map((r) => ({ ...r, count: 1, firstAt: r.at, lastAt: r.at }));
+	const perPage = act.view === "table" ? 15 : 10;
+	const page = paginate(sourceRows, act.page, perPage);
+	const stateValue = (patch: Partial<ActivityState>) => ({ ...act, ...patch });
 	blocks.push({ type: "header", text: t.auditTitle });
 	blocks.push({
-		type: "table",
-		columns: [
-			{ key: "at", label: t.colTime },
-			{ key: "token", label: t.colToken },
-			{ key: "action", label: t.colAction },
-			{ key: "collection", label: t.colCollection },
-			{ key: "entry", label: t.colEntry },
-			{ key: "result", label: t.colResult, format: "badge" },
-		],
-		rows: auditRows.items.map((item) => ({
-			at: item.data.at.slice(0, 16).replace("T", " "),
-			token: item.data.tokenLabel,
-			action: item.data.action,
-			collection: item.data.collection ?? "—",
-			entry: item.data.entryId ?? "—",
-			result: item.data.result,
+		type: "actions",
+		elements: (["grouped", "list", "table"] as const).map((view) => ({
+			type: "button",
+			action_id: "activity_view",
+			label: view === "grouped" ? t.viewGrouped : view === "list" ? t.viewList : t.viewTable,
+			style: act.view === view ? "primary" : "secondary",
+			value: stateValue({ view, page: 1 }),
 		})),
-		page_action_id: "audit_table",
-		empty_text: t.auditEmpty,
 	});
+	const actionOptions = ["all", ...new Set(auditAll.map((a) => a.action))];
+	blocks.push({
+		type: "form",
+		block_id: "activity_filter",
+		fields: [
+			{ type: "text_input", action_id: "query", label: t.searchActivity, placeholder: t.searchPlaceholder, initial_value: act.query },
+			{ type: "select", action_id: "action", label: t.filterAction, initial_value: act.action,
+			  options: actionOptions.map((a) => ({ label: a === "all" ? t.all : a, value: a })) },
+			{ type: "select", action_id: "result", label: t.filterResult, initial_value: act.result,
+			  options: [{ label: t.all, value: "all" }, { label: t.resultOk, value: "ok" }, { label: t.resultError, value: "error" }] },
+			{ type: "select", action_id: "view", label: t.viewTable, initial_value: act.view,
+			  options: [{ label: t.viewGrouped, value: "grouped" }, { label: t.viewList, value: "list" }, { label: t.viewTable, value: "table" }] },
+		],
+		submit: { label: t.apply, action_id: "activity_filter" },
+	});
+	if (page.items.length === 0) {
+		blocks.push({ type: "empty", title: auditAll.length === 0 ? t.auditEmpty : t.noActivityMatch });
+	} else if (act.view === "table" || act.view === "grouped") {
+		blocks.push({
+			type: "table",
+			columns: [
+				{ key: "at", label: t.colTime },
+				{ key: "token", label: t.colToken },
+				{ key: "action", label: t.colAction },
+				{ key: "collection", label: t.colCollection },
+				{ key: "entry", label: t.colEntry },
+				{ key: "result", label: t.colResult, format: "badge" },
+				...(act.view === "grouped" ? [{ key: "count", label: t.count }] : []),
+			],
+			rows: page.items.map((r) => ({
+				at: r.count > 1 ? `${fmtTime(r.firstAt)} – ${fmtTime(r.lastAt)}` : fmtTime(r.at),
+				token: r.tokenLabel,
+				action: r.action,
+				collection: r.collection ?? "—",
+				entry: r.entryId ?? "—",
+				result: r.result,
+				count: r.count > 1 ? `${t.times}${r.count}` : "1",
+			})),
+			page_action_id: "audit_table",
+			empty_text: t.noActivityMatch,
+		});
+	} else {
+		for (const r of page.items) {
+			blocks.push({
+				type: "section",
+				text: `${fmtTime(r.at)} · ${r.tokenLabel} · ${r.action}${r.collection ? ` · ${r.collection}` : ""}${r.entryId ? ` · ${r.entryId}` : ""} · ${r.result}`,
+			});
+		}
+	}
+	blocks.push({ type: "context", text: `${t.pageOf} ${page.page} ${t.of} ${page.totalPages} · ${page.total}` });
 	blocks.push({
 		type: "actions",
-		elements: [{ type: "button", action_id: "refresh", label: t.refresh }],
+		elements: [
+			...(page.page > 1 ? [{ type: "button", action_id: "activity_page", label: t.prev, value: stateValue({ page: page.page - 1 }) }] : []),
+			...(page.page < page.totalPages ? [{ type: "button", action_id: "activity_page", label: t.next, value: stateValue({ page: page.page + 1 }) }] : []),
+			{ type: "button", action_id: "refresh", label: t.refresh },
+		],
 	});
 
 	return extra.toast ? { blocks, toast: extra.toast } : { blocks };
@@ -1110,6 +1229,20 @@ async function handleAdmin(ctx: Ctx, routeCtx: RouteCtx) {
 				? { newToken: { raw, label: "" } }
 				: {},
 		);
+	}
+
+	if (type === "block_action" && input.action_id === "test_connection") {
+		const collections = ((await ctx.schema?.listCollections()) ?? []).filter((c) => !c.hidden);
+		const tokenRows = await ctx.storage.tokens.query({ limit: 100 });
+		const ok = collections.length > 0 && tokenRows.items.some((i) => tokenState(i.data) === "active");
+		return renderAdmin(ctx, t, { toast: { message: ok ? t.testOk : t.testFail, type: ok ? "success" : "error" } });
+	}
+	if (type === "block_action" && (input.action_id === "activity_view" || input.action_id === "activity_page")) {
+		return renderAdmin(ctx, t, { activity: activityState(input.value) });
+	}
+	if (type === "form_submit" && input.action_id === "activity_filter") {
+		const v = asRecord(input.values);
+		return renderAdmin(ctx, t, { activity: activityState({ view: v.view, page: 1, query: v.query, action: v.action, result: v.result }) });
 	}
 
 	if (type === "form_submit" && input.action_id === "create_token") {

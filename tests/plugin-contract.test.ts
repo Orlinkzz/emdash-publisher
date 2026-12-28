@@ -421,7 +421,7 @@ describe("admin route", () => {
 		expect(created.collections).toEqual(["posts", "pages"]);
 	});
 
-	test("endpoint renders once as one field, with no copy form or code block", async () => {
+	test("endpoint renders once full-width as a code block", async () => {
 		const host = await makeHost();
 		const entry = plugin.routes?.admin as {
 			handler: (routeCtx: unknown, ctx: unknown) => Promise<{ blocks: Array<Record<string, unknown>> }>;
@@ -441,24 +441,8 @@ describe("admin route", () => {
 			expect(serialized).not.toContain("copy_values");
 			expect(serialized).not.toContain("Keep showing");
 			expect(serialized).not.toContain("Tetap tampilkan");
-			expect(result.blocks.some((b) => b.type === "code")).toBe(false);
-			// The endpoint field lives in an actions block, never inside a form
-			// (a form would force a submit button under it).
-			const endpointFields = result.blocks.flatMap((b) =>
-				b.type === "actions"
-					? (b.elements as Array<Record<string, unknown>>).filter(
-							(el) => el.action_id === "copy_endpoint",
-						)
-					: [],
-			);
-			expect(endpointFields).toEqual([
-				{
-					type: "text_input",
-					action_id: "copy_endpoint",
-					label: "Endpoint base",
-					initial_value: base,
-				},
-			]);
+			expect(result.blocks.filter((b) => b.type === "code" && b.code === base)).toHaveLength(1);
+			expect(result.blocks.some((b) => b.type === "stats")).toBe(true);
 			const forms = result.blocks.filter((b) => b.type === "form");
 			expect(
 				forms.every(
@@ -534,7 +518,7 @@ describe("admin route", () => {
 		expect(stacked).toEqual([]);
 	});
 
-	test("new token renders once as one field and survives the field blur", async () => {
+	test("new token renders once as a code block", async () => {
 		const host = await makeHost();
 		const entry = plugin.routes?.admin as {
 			handler: (routeCtx: unknown, ctx: unknown) => Promise<{ blocks: Array<Record<string, unknown>> }>;
@@ -560,7 +544,7 @@ describe("admin route", () => {
 		const serialized = JSON.stringify(created.blocks);
 		const raw = /sk_emd_[A-Za-z0-9_-]+/.exec(serialized)?.[0] as string;
 		expect(serialized.split(raw).length - 1).toBe(1);
-		expect(created.blocks.some((b) => b.type === "code")).toBe(false);
+		expect(created.blocks.filter((b) => b.type === "code" && b.code === raw)).toHaveLength(1);
 		// Blurring the copy field dispatches block_action; the token stays.
 		const blurred = await entry.handler(
 			{
